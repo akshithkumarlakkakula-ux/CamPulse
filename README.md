@@ -1,36 +1,31 @@
 # CamPulse
 
-### Swipe-based campus voting and transparent decision-making
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Django](https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Auth-3FCF8E?logo=supabase&logoColor=black)
+![SQLite](https://img.shields.io/badge/SQLite-local-003B57?logo=sqlite&logoColor=white)
 
-![React](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat&logo=vite&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-24-339933?style=flat&logo=nodedotjs&logoColor=white)
-![Express](https://img.shields.io/badge/Express.js-5-444444?style=flat&logo=express&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=flat&logo=sqlite&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-Auth-3FCF8E?style=flat&logo=supabase&logoColor=black)
-![CSS](https://img.shields.io/badge/CSS-Responsive_UI-663399?style=flat&logo=css&logoColor=white)
+**Would you pay ₹1,000 more per semester for a weekend shuttle?**
 
-CamPulse is a full-stack decision-support platform that lets members of an organization respond to proposed policies through illustrated, swipeable cards. Every proposal includes a benefit and a concrete trade-off, helping participants express informed preferences before administrators finalize a decision.
+CamPulse puts the trade-off on the same card as the proposal. Students can vote, explain a concern or suggest an alternative. Administrators review submissions and publish the reasoning behind each decision.
 
-## Interactive live demo
+[![Try the demo](https://img.shields.io/badge/Try_the_demo-No_account_needed-F4B875?style=for-the-badge)](https://campulse-iiitdm-ak.boomingamity16.chatgpt.site/?demo)
 
-[![Launch CamPulse](https://img.shields.io/badge/Launch-CamPulse-F4B875?style=for-the-badge&logo=googlechrome&logoColor=black)](https://campulse-iiitdm-ak.boomingamity16.chatgpt.site)
+| Where to start | What happens |
+| --- | --- |
+| [Public demo](https://campulse-iiitdm-ak.boomingamity16.chatgpt.site/?demo) | Seven sample cards and an example outcome. Reset or refresh to start again. Votes stay in the tab. |
+| [Hosted preview](https://campulse-iiitdm-ak.boomingamity16.chatgpt.site/) | Choose the demo or sign in with ChatGPT for shared polls. |
+| [Run this repository](#run-locally) | The Django edition uses Supabase email codes. It needs a separate deployment and a configured sender for external email. |
 
-**[Open the CamPulse web application](https://campulse-iiitdm-ak.boomingamity16.chatgpt.site)**
+The hosted preview and Django edition have separate accounts and databases.
 
-- Swipe through illustrated campus proposals and weigh their trade-offs.
-- Explore active polls, submit a proposal, and review voting history.
-- Use the administration dashboard to moderate proposals and publish decisions.
-- Switch between dark and light themes.
-
-> **Demo access:** The hosted V2 preview is private and requires sign-in with an authorized ChatGPT account. The standalone source in this repository uses Supabase email OTP authentication and can be run independently after configuration. The preview and standalone application maintain separate databases.
-
-<p align="center">
-  <img src="public/campus.png" alt="Illustrated campus at twilight used in the CamPulse interface" width="780"/>
-</p>
-
-<p align="center"><em>Original campus environment artwork used in the application.</em></p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/night.webp">
+  <img src="public/day.webp" alt="Illustration of the campus entrance and hostel buildings at IIITDM Kancheepuram">
+</picture>
 
 ## Project motivation
 
@@ -70,7 +65,7 @@ These are illustrative proposals included with the application. They do not repr
 | Swipe up | Up arrow | Neutral |
 | Swipe left | Left arrow | Disagree |
 
-Warm amber feedback accompanies agreement, while cool blue accompanies disagreement. Black Ops One and EB Garamond typography, locally stored artwork and a persistent dark/light preference form the visual identity.
+Warm amber feedback accompanies agreement, while cool blue accompanies disagreement. Google Sans and WebP campus illustrations adapt to the chosen theme. Miscellaneous proposals use a speech-bubble illustration.
 
 ### Administration dashboard
 
@@ -104,216 +99,71 @@ flowchart TD
 
 CamPulse supports institutional decision-making. Voting results are advisory, and administrators retain final decision authority.
 
-## System architecture
+## Code walkthrough
 
-The standalone application uses a React frontend and an Express backend. Supabase handles email identity verification, while SQLite stores application records. The frontend and API are served by the same Node.js application after building.
+Follow a single vote through these files.
 
-```mermaid
-flowchart TD
-    A["React + TypeScript UI"] -->|Email OTP| B["Supabase Auth"]
-    B -->|Authenticated session| A
-    A -->|Bearer token + API request| C["Express API"]
-    C -->|Verify token| B
-    C --> D["Authorization + poll validation"]
-    D --> E[("SQLite database")]
-    E --> F["Aggregated results and member history"]
-    F --> A
-```
+| File | What to look for |
+| --- | --- |
+| [main.tsx](src/main.tsx) and [auth.ts](src/auth.ts) | Guest entry, email form, resend timer and CSRF headers |
+| [campus/auth.py](campus/auth.py) | Supabase verifies the email code. Django creates a server-side session tied to the verified UUID. |
+| [page.tsx](src/page.tsx) and [VoteCard.tsx](src/VoteCard.tsx) | Pointer movement, arrow keys and buttons all lead to the same vote handler. Guest changes stay in React state. |
+| [CreatePollForm](src/CreatePollForm.tsx) and [Explore](src/Explore.tsx) | Submit a proposal, search by question and filter by topic |
+| [Admin](src/Admin.tsx) and [PollDetails](src/PollDetails.tsx) | Review submissions, inspect totals and publish an outcome |
+| [campus/polls.py](campus/polls.py) | Django checks visibility, permissions and deadlines before writing. |
+| [campus/models.py](campus/models.py) | A unique constraint on the poll and member prevents duplicate votes. Changing a choice updates the same row. |
 
-### Technology stack
+One account can cast one vote per poll. Email verification alone cannot establish campus membership or prevent someone from using multiple addresses. Votes are linked to account IDs in storage. The administrator sees totals and comments without voter names. Other participants see totals after closing.
 
-| Layer | Technology | Responsibility |
-| --- | --- | --- |
-| Frontend | React, TypeScript | Components, navigation, forms and interactive voting |
-| Build tool | Vite | Frontend bundling and production assets |
-| Styling | CSS, local fonts, Material Symbols, Lucide | Responsive layouts, card animations and theme switching |
-| Backend | Node.js, Express | HTTP API and application logic |
-| Authentication | Supabase Auth | Email OTP and authenticated sessions |
-| Database | SQLite via `node:sqlite` | Polls, votes and bookmarks |
-| Testing | Node.js test runner | Automated tests with an in-memory database |
+## Run locally
 
-### Backend and data design
-
-- **Server-side identity:** The API verifies the Supabase access token and confirmed email before processing an authenticated request.
-- **Role-based authorization:** Administrative actions require the configured administrator's verified user ID.
-- **One response per account:** A composite primary key on `(poll, member)` prevents duplicate vote records. Updating a choice replaces the existing response.
-- **Input validation:** New proposals must provide a non-empty trade-off, valid category and voting duration between 1 and 90 days.
-- **Voting deadlines:** Closed or expired polls reject new votes. Approval starts the voting period.
-- **Result visibility:** Regular members receive aggregate counts after voting ends. The administrator can inspect counts during the voting period.
-- **Data refresh:** The interface refreshes application data periodically.
-
-### Database schema
-
-```mermaid
-erDiagram
-    POLLS ||--o{ VOTES : receives
-    POLLS ||--o{ SAVES : bookmarked
-    POLLS {
-        text id PK
-        text question
-        text category
-        text tradeoff
-        text state
-        integer end
-        text author
-        text response
-    }
-    VOTES {
-        text poll PK
-        text member PK
-        text choice
-        text note
-        integer updated
-    }
-    SAVES {
-        text poll PK
-        text member PK
-    }
-```
-
-The diagram shows logical relationships. Member IDs come from Supabase Auth, and the standalone database uses composite keys for votes and bookmarks.
-
-### API overview
-
-The application exposes an authenticated `/api/pulse` endpoint.
-
-| Method / action | Purpose | Access |
-| --- | --- | --- |
-| GET | Retrieve accessible proposals, own responses and permitted results | Authenticated member |
-| POST `create` | Submit a proposal for review | Authenticated member |
-| POST `vote` | Record, update or remove an open-poll vote | Authenticated member |
-| POST `save` | Add or remove a bookmark | Authenticated member |
-| POST `open` | Approve and open a proposal | Administrator |
-| POST `decline` | Decline a pending proposal with a reason | Administrator |
-| POST `decide` | Publish the final outcome and explanation | Administrator |
-
-Every API call requires a valid bearer token. Pending and declined submissions are restricted to their author and the administrator. Votes are linked to user IDs in storage, so the application provides confidential voting rather than cryptographic anonymity. Written feedback can contain identifying details.
-
-## Repository structure
-
-```text
-CamPulse/
-├── src/
-│   ├── main.tsx           # Entry point and email OTP sign-in
-│   ├── auth.ts            # Supabase client and authenticated requests
-│   ├── page.tsx           # Voting, history, proposals and admin interface
-│   ├── globals.css        # Themes, typography and responsive styling
-│   └── sample.ts          # Illustrative campus proposals
-├── backend/
-│   ├── database.ts        # SQLite schema and database initialization
-│   └── pulse.ts           # Poll lifecycle, authorization and voting logic
-├── public/                # Campus artwork, card illustrations, fonts and icons
-├── tests/
-│   └── moderation.test.ts # Automated moderation and voting tests
-├── docs/
-│   └── original-plan.md   # Initial project proposal
-├── server.ts              # Express server
-├── .env.example           # Environment configuration template
-├── package.json
-└── README.md
-```
-
-## Getting started
-
-### Prerequisites
-
-- Node.js 24 (recommended) and npm
-- Git
-- A Supabase project with email authentication enabled
-- An SMTP provider for delivering OTP emails beyond the Supabase project team
-
-### 1. Clone and install
+Use Python 3.12 and Node.js 24 with npm. From a terminal in the cloned repository, create a virtual environment.
 
 ```bash
 git clone https://github.com/akshithkumarlakkakula-ux/CamPulse.git
 cd CamPulse
+python -m venv .venv
+source .venv/bin/activate
+cp .env.example .env
+python -m pip install -r requirements.txt
 npm ci
-```
-
-### 2. Configure environment variables
-
-Copy `.env.example` to `.env` and fill in the values from your Supabase project.
-
-```dotenv
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
-ADMIN_USER_ID=
-PORT=3000
-```
-
-Only use the publishable key in the frontend environment. Keep secret keys, credentials and the local database out of version control.
-
-### 3. Configure email OTP
-
-1. Enable the email provider and account signups in Supabase Auth.
-2. Edit the Magic Link email template to display the OTP using `{{ .Token }}`.
-3. Configure custom SMTP for delivery to users outside your project team.
-4. Build and run the app, then sign in with an email address you own.
-
-References — [Supabase passwordless email sign-in](https://supabase.com/docs/guides/auth/auth-email-passwordless) and [custom SMTP configuration](https://supabase.com/docs/guides/auth/auth-smtp).
-
-### 4. Build and launch
-
-```bash
 npm run build
-npm start
+python manage.py migrate
+python manage.py runserver
 ```
 
-Open **[http://localhost:3000](http://localhost:3000)**.
+On Windows PowerShell use `.venv\Scripts\Activate.ps1` and `Copy-Item .env.example .env` in place of the activation and copy commands. Open [localhost:8000](http://localhost:8000/) and select **Try the demo**. The guest deck works without an email provider. Rebuild after changing frontend files.
 
-The backend initializes `campulse.sqlite` automatically and seeds seven illustrative proposals. No separate database installation is needed.
+Django starts with an empty shared database in `pilot.sqlite3`. It leaves any earlier Express database in `campulse.sqlite` untouched. Back up older installations and plan a separate data import before switching a live group.
 
-### 5. Enable administrator access
+## Email sign-in and deployment
 
-Sign in once using email OTP. Find your verified user's UUID under **Authentication → Users** in Supabase, set `ADMIN_USER_ID` in `.env`, and restart the server. With an empty administrator ID, all accounts remain regular members.
+1. Enable email sign-in and new users in your Supabase project. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the server environment. Use your own project values when forking. Keep `.env` out of Git.
+2. In Auth email templates, put [the code template](docs/otp.html) in both **Magic Link or OTP** and **Confirm signup**. Both templates need `{{ .Token }}` for numeric codes. See the [passwordless email guide](https://supabase.com/docs/guides/auth/auth-email-passwordless).
+3. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) with a verified sender before inviting external users. The default sender only reaches project team addresses. Check [Auth limits](https://supabase.com/docs/guides/auth/rate-limits) and sender quotas for initial requests plus resends.
+4. Sign in once. Copy your UUID from Supabase Authentication → Users into `ADMIN_USER_ID` and restart Django. A blank setting grants nobody admin access. Use **Explore → Admin → Review pending** to open the first poll.
+5. For hosting, run the install, build and migration steps above. Set `DJANGO_DEBUG=0`, a strong random `DJANGO_SECRET_KEY`, and `DJANGO_ALLOWED_HOSTS` to your hostname. Use HTTPS and configure the host to forward the original request scheme correctly. Serve React and the API on the same origin with `gunicorn campus.wsgi:application --bind 0.0.0.0:$PORT`. WhiteNoise serves the built files. Use persistent storage for SQLite or set `DATABASE_URL` to a private PostgreSQL database before running migrations.
 
-For remote deployment, use a Node.js-compatible host with a persistent writable disk and HTTPS. A static frontend host alone cannot run the Express API. Rebuild after changing frontend environment settings.
-
-## Testing
+## Verification
 
 ```bash
-npm test
+python manage.py test
+python scripts/check_pilot.py
 npm run build
 ```
 
-The V2 implementation includes five automated test cases covering the following scenarios.
+The tests simulate Supabase responses for sign-in, failed codes and throttling. They cover CSRF, sign-out, proposal privacy, voting deadlines, moderation and changing a vote. The pilot script submits 25 simultaneous votes using Django test clients and a temporary SQLite database. It skips SMTP and the public network.
 
-| Test scenario | Expected behavior |
-| --- | --- |
-| Sample proposal validation | Every starter proposal includes a trade-off |
-| Missing trade-off | Submission is rejected |
-| Pending poll privacy | Other members cannot access or vote on unapproved submissions |
-| Approval and vote updates | Approval starts the deadline and a changed vote replaces the original |
-| Proposal rejection | A decline reason is required and declined submissions remain private |
+Before a campus session, test one new and one returning address on separate devices. Check that both receive a numeric code, that a pending proposal stays private and that the final count matches the participating accounts.
 
-Tests use an isolated SQLite database in memory and do not require a Supabase account. End-to-end email delivery requires a configured Supabase project and SMTP service.
+## Roadmap
 
-## Current status and roadmap
-
-**Version 2.0** implements the swipe interface, required trade-offs, persistent voting, administration review, published decisions and configurable standalone email OTP authentication.
-
-- [x] Responsive illustrated cards with light and dark mode
-- [x] Mandatory trade-offs and optional feedback
-- [x] Persistent voting and duplicate-response prevention
-- [x] Private proposal moderation
-- [x] Aggregate results and CSV export
-- [x] Email OTP implementation for standalone deployment
-- [x] Automated backend tests
-- [ ] Public recruiter demonstration with isolated example data
-- [ ] Institutional email-domain and eligible-member verification
-- [ ] Multiple organizations with isolated data and administrator roles
-- [ ] Advanced participation analytics and notification delivery
-- [ ] NLP-assisted grouping of repeated feedback themes
-
-The project is a functional pilot. Institutional participation, production email delivery and scalability testing remain future work.
+- Verify campus eligibility once the institute approves an email policy.
+- Support separate organizations with independent moderators and polls.
+- Collect accessibility and mobile feedback during the campus pilot.
 
 ## Credits
 
-**Akshith Kumar Lakkakula** · B.Tech, Electronics and Communication Engineering · IIITDM Kancheepuram
+[Akshith Kumar Lakkakula](https://github.com/akshithkumarlakkakula-ux) · IIITDM Kancheepuram
 
-[GitHub profile](https://github.com/akshithkumarlakkakula-ux)
-
-- Black Ops One and EB Garamond are distributed with their SIL Open Font License notices in `public/fonts/`.
-- Google Material Symbols are provided with their Apache 2.0 license in `public/icons/`.
-- Lucide supplies additional interface icons.
-- The [original project proposal](docs/original-plan.md) records the problem statement and planned direction.
+[Original project proposal](docs/original-plan.md) · [Google Sans license](public/fonts/OFL.txt) · [Material Symbols license](public/icons/LICENSE.txt) · [Lucide](https://lucide.dev)
