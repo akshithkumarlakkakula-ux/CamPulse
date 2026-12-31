@@ -8,96 +8,76 @@
 ![Supabase](https://img.shields.io/badge/Supabase-Auth-3FCF8E?logo=supabase&logoColor=black)
 ![SQLite](https://img.shields.io/badge/SQLite-local-003B57?logo=sqlite&logoColor=white)
 
-**Would you pay ₹1,000 more per semester for a weekend shuttle?**
-
-CamPulse puts the trade-off on the same card as the proposal. Students can vote, explain a concern or suggest an alternative. Administrators review submissions and publish the reasoning behind each decision.
+CamPulse is a campus voting platform where students can review proposed changes, weigh the trade-offs and share their views before a decision is made. Each proposal appears as a swipeable card. Students can vote, explain a concern or suggest an alternative, and administrators can publish the final decision with their reasoning.
 
 [![Try the demo](https://img.shields.io/badge/Try_the_demo-No_account_needed-F4B875?style=for-the-badge)](https://campulse-iiitdm-ak.boomingamity16.chatgpt.site/?demo)
 
-| Where to start | What happens |
-| --- | --- |
-| [Public demo](https://campulse-iiitdm-ak.boomingamity16.chatgpt.site/?demo) | Seven sample cards and an example outcome. Reset or refresh to start again. Votes stay in the tab. |
-| [Hosted preview](https://campulse-iiitdm-ak.boomingamity16.chatgpt.site/) | Choose the demo or sign in with ChatGPT for shared polls. |
-| [Run this repository](#run-locally) | The Django edition uses Supabase email codes. It needs a separate deployment and a configured sender for external email. |
+## Why I built CamPulse
 
-The hosted preview and Django edition have separate accounts and databases.
+I started CamPulse after seeing how a change to hostel room allocation affected students at IIITDM Kancheepuram. Rooms were to be assigned at random, and students who wanted to stay with their current roommates had little opportunity to express that preference before the decision was made.
+
+A poll could have shown how many students wanted to keep their roommates, what mattered to those who preferred a fresh allocation and whether a voluntary matching system could work for both groups. I built CamPulse to make that conversation possible while a proposal is still open to change.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="public/night.webp">
-  <img src="public/day.webp" alt="Illustration of the campus entrance and hostel buildings at IIITDM Kancheepuram">
+  <img src="public/day.webp" alt="Illustrated view of the IIITDM Kancheepuram entrance, trees and hostel buildings">
 </picture>
 
-## Project motivation
+<p align="center"><em>An original photograph of IIITDM Kancheepuram served as the reference for the daytime and evening campus artwork used in CamPulse.</em></p>
 
-CamPulse was inspired by a hostel room allocation decision at IIITDM Kancheepuram. Random allocation created frustration among students who wanted to retain their roommates, and there was no convenient structured way to gather preferences before the policy was finalized.
+## Try CamPulse
 
-CamPulse offers a simple participation mechanism for such situations. Its campus-focused prototype covers accommodation, academics, dining, transport, sports and other facilities. The same proposal-and-review workflow could eventually support clubs, workplaces and other organizations.
-
-### What makes CamPulse different?
-
-Each poll presents both the proposed improvement and its cost or consequence.
-
-| Example proposal | Associated trade-off |
+| Experience | What you can do |
 | --- | --- |
-| Allow students to choose their roommates | Roommate pairs give up their hostel block and floor preference |
-| Introduce a weekend shuttle | Every student pays an additional ₹1,000 per semester |
-| Extend dinner service until 10 PM | Breakfast starts at 8 AM to allow staff sufficient rest |
-| Keep the library open until midnight | The library opens at 9 AM instead of 7 AM during exams |
-| Open sports courts at 5 AM | Courts close at 8 PM instead of 10 PM |
+| [Guest demo](https://campulse-iiitdm-ak.boomingamity16.chatgpt.site/?demo) | Swipe through seven sample polls and view an example decision. Reset or refresh to clear your responses. |
+| [Hosted preview](https://campulse-iiitdm-ak.boomingamity16.chatgpt.site/) | Sign in with ChatGPT to participate in shared polls or submit a proposal. |
+| [Django application](#run-locally) | Run the code in this repository. Email sign-in uses Supabase Auth and requires a configured email sender for external participants. |
 
-These are illustrative proposals included with the application. They do not represent official institute policies.
+The hosted preview and Django application have separate accounts and databases. Guest votes stay in the browser tab and never contribute to shared results.
 
-## Core features
+## How voting works
 
-### Student experience
+Each card pairs a proposed change with a consequence. These examples illustrate the format and do not represent institute policies.
 
-- **Swipe-to-vote** with mouse or touch gestures, keyboard shortcuts and explicit voting buttons.
-- **Trade-off cards** with a proposal, an illustrated visual, its consequence and a voting deadline.
-- **Informed opinions** through agree, neutral and disagree choices with optional reasons or alternatives.
-- **Vote management** with undo and editable responses while a poll remains open.
-- **Proposal discovery** through search, categories and bookmarks.
-- **Student submissions** with a required question, description, trade-off and voting duration.
-- **Activity and decisions** to track saved proposals, voting history, submitted ideas and published outcomes.
+| Proposal | Trade-off |
+| --- | --- |
+| Let students choose a roommate by mutual consent | Matched pairs give up their choice of hostel block and floor. |
+| Keep dinner service open until 10 PM | Breakfast starts at 8 AM so staff have time to rest. |
+| Run a weekend shuttle to the station | Each student pays an additional ₹1,000 per semester. |
 
-| Gesture | Keyboard | Response |
-| --- | --- | --- |
-| Swipe right | Right arrow | Agree |
-| Swipe up | Up arrow | Neutral |
-| Swipe left | Left arrow | Disagree |
+Swipe right to **agree**, left to **disagree** or up to **stay neutral**. The corresponding arrow keys and on-screen buttons work too. Students can bookmark a proposal, add a reason, suggest an alternative or change their vote before the deadline.
 
-Warm amber feedback accompanies agreement, while cool blue accompanies disagreement. Google Sans and WebP campus illustrations adapt to the chosen theme. Miscellaneous proposals use a speech-bubble illustration.
-
-### Administration dashboard
-
-- Private moderation queue for every new submission.
-- Approve a proposal and open its voting period, or decline it with a reason.
-- Inspect aggregated vote counts and written feedback.
-- Export voting summaries as CSV files.
-- Close a poll and publish an explanation with an Approved, Modified or Rejected outcome.
-
-## How it works
-
-1. A member signs in with an email address and verifies an OTP in the configured standalone application.
-2. A member submits a proposal containing a clear trade-off.
-3. The proposal remains pending and visible to its author and the administrator.
-4. Administrator approval opens voting for the selected duration.
-5. Members swipe through active proposals, optionally supplying feedback. They can revise their vote before the deadline.
-6. The administrator reviews results and publishes the final decision with an explanation.
-7. Members can view the resulting decision and aggregate votes.
+### From proposal to decision
 
 ```mermaid
 flowchart TD
-    A["Submit proposal + trade-off"] --> B["Pending review"]
-    B --> C{"Administrator review"}
-    C -->|Approve| D["Open for voting"]
-    C -->|Decline| E["Private decline + reason"]
-    D --> F["Agree / Neutral / Disagree"]
-    F --> G["Aggregate votes and feedback"]
-    G --> H["Publish decision + explanation"]
-    H --> I["Approved / Modified / Rejected"]
+    P["Student submits a proposal and trade-off"] --> Q{"Administrator review"}
+    Q -->|Decline| D["Author receives a private explanation"]
+    Q -->|Approve| V["Voting period begins"]
+    V --> R["Students vote and suggest alternatives"]
+    R --> C["Voting closes"]
+    C --> A["Administrator reviews totals and feedback"]
+    A --> F["Publish the outcome and explanation"]
+    F --> O["Approved, modified or rejected"]
 ```
 
-CamPulse supports institutional decision-making. Voting results are advisory, and administrators retain final decision authority.
+Pending and declined proposals are visible only to the author and administrator. Approval starts the voting clock. The administrator can close a poll early, export vote totals as CSV and explain the final outcome. Voting is advisory.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    UI["React and TypeScript"] --> Mode{"Choose an experience"}
+    Mode -->|Demo| Local["Sample polls in browser memory"]
+    Mode -->|Sign in| Auth["Django authentication endpoints"]
+    Auth <-->|"Request and verify code"| SB["Supabase Auth"]
+    SB --> SMTP["SMTP provider delivers email"]
+    Auth -->|Verified identity| Session["Django session"]
+    Session --> API["Poll API and permission checks"]
+    API --> DB[("SQLite locally or PostgreSQL on a server")]
+```
+
+Vite builds the frontend. Django and WhiteNoise serve it alongside the API on one origin. Supabase handles identity. Django stores sessions, proposals, votes and bookmarks in the application database.
 
 ## Code walkthrough
 
@@ -117,7 +97,7 @@ One account can cast one vote per poll. Email verification alone cannot establis
 
 ## Run locally
 
-Use Python 3.12 and Node.js 24 with npm. From a terminal in the cloned repository, create a virtual environment.
+Use Python 3.12 and Node.js 24 with npm. Clone the repository, then create a virtual environment.
 
 ```bash
 git clone https://github.com/akshithkumarlakkakula-ux/CamPulse.git
@@ -136,14 +116,6 @@ On Windows PowerShell use `.venv\Scripts\Activate.ps1` and `Copy-Item .env.examp
 
 Django starts with an empty shared database in `pilot.sqlite3`. It leaves any earlier Express database in `campulse.sqlite` untouched. Back up older installations and plan a separate data import before switching a live group.
 
-## Email sign-in and deployment
-
-1. Enable email sign-in and new users in your Supabase project. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the server environment. Use your own project values when forking. Keep `.env` out of Git.
-2. In Auth email templates, put [the code template](docs/otp.html) in both **Magic Link or OTP** and **Confirm signup**. Both templates need `{{ .Token }}` for numeric codes. See the [passwordless email guide](https://supabase.com/docs/guides/auth/auth-email-passwordless).
-3. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) with a verified sender before inviting external users. The default sender only reaches project team addresses. Check [Auth limits](https://supabase.com/docs/guides/auth/rate-limits) and sender quotas for initial requests plus resends.
-4. Sign in once. Copy your UUID from Supabase Authentication → Users into `ADMIN_USER_ID` and restart Django. A blank setting grants nobody admin access. Use **Explore → Admin → Review pending** to open the first poll.
-5. For hosting, run the install, build and migration steps above. Set `DJANGO_DEBUG=0`, a strong random `DJANGO_SECRET_KEY`, and `DJANGO_ALLOWED_HOSTS` to your hostname. Use HTTPS and configure the host to forward the original request scheme correctly. Serve React and the API on the same origin with `gunicorn campus.wsgi:application --bind 0.0.0.0:$PORT`. WhiteNoise serves the built files. Use persistent storage for SQLite or set `DATABASE_URL` to a private PostgreSQL database before running migrations.
-
 ## Verification
 
 ```bash
@@ -152,18 +124,80 @@ python scripts/check_pilot.py
 npm run build
 ```
 
-The tests simulate Supabase responses for sign-in, failed codes and throttling. They cover CSRF, sign-out, proposal privacy, voting deadlines, moderation and changing a vote. The pilot script submits 25 simultaneous votes using Django test clients and a temporary SQLite database. It skips SMTP and the public network.
-
-Before a campus session, test one new and one returning address on separate devices. Check that both receive a numeric code, that a pending proposal stays private and that the final count matches the participating accounts.
+The Django tests simulate Supabase responses and cover failed codes, CSRF protection, logout, proposal privacy, moderation, deadlines and vote changes. The pilot script submits 25 concurrent votes through Django test clients and checks the final count in a temporary SQLite database. It does not measure email delivery or performance over a campus network.
 
 ## Roadmap
 
-- Verify campus eligibility once the institute approves an email policy.
-- Support separate organizations with independent moderators and polls.
-- Collect accessibility and mobile feedback during the campus pilot.
+- [x] Build a resettable guest deck with illustrated cards, accessible voting controls and light and dark themes.
+- [x] Add proposal review, editable votes, private feedback and published decisions.
+- [x] Implement Django sessions and Supabase email code verification.
+- [ ] Configure external email delivery and deploy the Django application.
+- [ ] Run a 20–25 student pilot and collect feedback on mobile usability, login and vote reliability.
+- [ ] Introduce institute email verification after the campus eligibility policy is approved.
+- [ ] Support separate organizations with independent moderators and polls.
 
 ## Credits
 
 [Akshith Kumar Lakkakula](https://github.com/akshithkumarlakkakula-ux) · IIITDM Kancheepuram
 
 [Original project proposal](docs/original-plan.md) · [Google Sans license](public/fonts/OFL.txt) · [Material Symbols license](public/icons/LICENSE.txt) · [Lucide](https://lucide.dev)
+
+## Deployment guide
+
+This example uses Resend for transactional email and Render for the Django service and PostgreSQL database. The guest demo works without these services.
+
+### 1. Configure Supabase email codes
+
+1. In [Resend](https://resend.com/domains), add a domain you control. Add the DNS records Resend provides, wait for verification and create a sending key restricted to that domain.
+2. In the [Supabase dashboard](https://supabase.com/dashboard), open your project. Under Authentication, enable email sign-in, confirmation and new user registration.
+3. Open **Authentication → Emails → SMTP Settings** and enable custom SMTP. Use a sender address on your verified domain and the sender name **CamPulse**.
+
+| SMTP setting | Value |
+| --- | --- |
+| Host | `smtp.resend.com` |
+| Port | `465` |
+| Username | `resend` |
+| Password | Resend sending key, entered only in Supabase |
+
+**Email templates and testing**
+
+1. Copy the HTML from [docs/otp.html](docs/otp.html) into both **Confirm signup** and **Magic Link or OTP**. Keep `{{ .Token }}` in each template so new and returning users receive a numeric code.
+2. Check the sending and verification limits before the pilot. Allow room for resends. Test with a new address and then sign out and sign back in with the same address.
+
+[Resend SMTP settings](https://resend.com/docs/send-with-supabase-smtp) · [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits)
+
+### 2. Deploy Django on Render
+
+1. Create a PostgreSQL database in the [Render dashboard](https://dashboard.render.com/). Copy its internal connection URL privately. Free Render Postgres databases expire after 30 days. Plan a backup or select longer-term storage before collecting data you need to retain.
+2. Select **New → Web Service**, connect the GitHub repository and choose `main`, the Python runtime and the same region as the database. Use the repository root.
+3. Set the following environment variables in the service settings. Keep production secrets out of Git and the React build.
+
+| Variable | Value |
+| --- | --- |
+| `DJANGO_DEBUG` | `0` |
+| `DJANGO_SECRET_KEY` | Generate once with `python -c "import secrets; print(secrets.token_urlsafe(64))"` and keep it private. |
+| `DJANGO_ALLOWED_HOSTS` | Your assigned hostname without the scheme or slash, for example `campulse-example.onrender.com` |
+| `DATABASE_URL` | Render Postgres internal connection URL |
+| `SUPABASE_URL` | Project URL from Supabase Connect |
+| `SUPABASE_PUBLISHABLE_KEY` | Project publishable key from Supabase API Keys |
+| `ADMIN_USER_ID` | Leave blank until the first verified login. |
+| `NODE_VERSION` | `24` for the Vite build |
+
+**Build and launch**
+
+1. Set the **build command** to install dependencies and build the UI.
+
+```bash
+python -m pip install -r requirements.txt && npm ci && npm run build
+```
+
+2. For a single pilot instance, use this **start command**. It runs migrations before Gunicorn accepts requests. Move migrations to a separate release step before scaling to multiple instances.
+
+```bash
+python manage.py migrate --noinput && gunicorn campus.wsgi:application --bind 0.0.0.0:$PORT
+```
+
+3. Deploy, check the logs and open the HTTPS URL. Confirm the hostname matches `DJANGO_ALLOWED_HOSTS`. Sign in with your own email, then copy your UUID from **Supabase → Authentication → Users** into `ADMIN_USER_ID` on Render. Restart the service. No user is automatically promoted.
+4. Submit a test proposal. Open **Explore → Admin → Review pending** and approve it. On another device, sign in as a second user, vote and change the vote. Confirm that one response is counted and that the second account cannot access moderation controls.
+
+[Render Django guide](https://render.com/docs/deploy-django) · [Free service limits](https://render.com/docs/free)
