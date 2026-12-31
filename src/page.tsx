@@ -1,6 +1,7 @@
-import { request, client } from "./auth";
+import { request } from "./auth";
 import { useState, useEffect, useRef } from "react";
 import {
+  MessagesSquare,
   Layers,
   Compass,
   History,
@@ -9,7 +10,6 @@ import {
   Moon,
   Bell,
   Bookmark,
-  Clock3,
   RotateCcw,
   Check,
   Minus,
@@ -19,7 +19,6 @@ import {
   ChevronRight,
   ChartColumn,
   MessageSquare,
-  Download,
   KeyRound,
   BookOpen,
   Utensils,
@@ -27,12 +26,14 @@ import {
   GraduationCap,
   Trophy,
   Building2,
-  MoveLeft,
-  MoveRight,
 } from "lucide-react";
-import { categories, day } from "./sample";
-const choices = ["Disagree", "Neutral", "Agree"],
-  icons = [X, Minus, Check],
+import { categories, seed } from "./sample";
+import { choices, Poll, active, time, Glyph } from "./pollUi";
+import { PollDetails } from "./PollDetails";
+import { VoteCard } from "./VoteCard";
+import { Explore } from "./Explore";
+import { CreatePollForm } from "./CreatePollForm";
+const icons = [X, Minus, Check],
   topics = [
     KeyRound,
     BookOpen,
@@ -41,76 +42,11 @@ const choices = ["Disagree", "Neutral", "Agree"],
     GraduationCap,
     Trophy,
     Building2,
+    MessagesSquare,
   ];
 const pages = ["Pulse", "Explore", "Activity", "Decisions"],
   marks = [Layers, Compass, History, Landmark];
-type Poll = {
-  id: string;
-  question: string;
-  category: string;
-  detail: string;
-  tradeoff: string;
-  duration: number;
-  end: number;
-  state: string;
-  response: string;
-  choice: string;
-  note: string;
-  updated: number;
-  saved: string;
-  counts: Record<string, number>;
-  notes: string[];
-  mine: number;
-};
-const active = (p: Poll) => p.state === "Open" && p.end > Date.now();
-const time = (p: Poll) => {
-  if (p.state === "Pending") return "Awaiting approval";
-  if (p.state === "Archived") return "Earlier version";
-  const n = Math.ceil((p.end - Date.now()) / day);
-  return p.response
-    ? p.state
-    : n <= 0
-      ? "Under review"
-      : n === 1
-        ? "Last day"
-        : n + " days left";
-};
-function Glyph({ name }: { name: string }) {
-  return (
-    <i
-      aria-hidden="true"
-      className="glyph"
-      style={{ maskImage: "url(/icons/" + name + ".png)" }}
-    />
-  );
-}
-function Tradeoff({ text }: { text: string }) {
-  return (
-    <div className="cost">
-      <strong>Trade-off</strong>
-      {text || "No trade-off was specified for this earlier version."}
-    </div>
-  );
-}
-function Art({ i }: { i: number }) {
-  return i === 0 ? (
-    <div className="doors">
-      <img src="/doors.png" alt="Two hostel rooms and a suitcase" />
-      <div>
-        <MoveRight />
-        <MoveLeft />
-      </div>
-    </div>
-  ) : (
-    <div
-      className="drawing"
-      style={{
-        backgroundPosition: ((i - 1) % 3) * 50 + "% " + (i > 3 ? 100 : 0) + "%",
-      }}
-    />
-  );
-}
-function Brand() {
+export function Brand() {
   return (
     <>
       <svg
@@ -135,77 +71,120 @@ function Brand() {
     </>
   );
 }
-export default function Home() {
-  const [data, set] = useState<{ polls: Poll[]; name: string; admin: boolean }>(
-    { polls: [], name: "", admin: false },
-  );
-  const [light, theme] = useState(false),
-    [page, go] = useState("Pulse"),
-    [modal, show] = useState(""),
+export default function Home({ guest }: { guest: boolean }) {
+  const [data, setData] = useState<{
+    polls: Poll[];
+    name: string;
+    admin: boolean;
+  }>({ polls: [], name: "", admin: false });
+  const [light, setLight] = useState(localStorage.mode === "light"),
+    [page, setPage] = useState("Pulse"),
+    [modal, setModal] = useState(""),
     [filter, select] = useState("All"),
     [search, query] = useState(""),
-    [id, pick] = useState(""),
-    [msg, say] = useState(""),
-    [error, fail] = useState(""),
-    [busy, wait] = useState(false),
-    [order, sort] = useState<string[]>([]),
+    [id, setSelectedId] = useState(""),
+    [msg, setMessage] = useState(""),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [order, setOrder] = useState<string[]>([]),
     [seen, read] = useState("");
   const [drag, move] = useState([0, 0]),
-    [out, fly] = useState(false);
+    [out, setLeaving] = useState(false);
   const start = useRef<number[]>([]),
-    timer = useRef<any>(null),
-    seq = useRef(0);
+    timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
+    requestNumber = useRef(0);
   const { polls, name, admin } = data;
   function toast(t: string) {
-    say(t);
+    setMessage(t);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => say(""), 3500);
+    timer.current = setTimeout(() => setMessage(""), 3500);
   }
-  async function api(body?: object) {
-    const n = ++seq.current;
+  const [demo, setDemo] = useState(guest);
+
+  function startDemo() {
+    // Ignore any live refresh already in flight when switching decks.
+    ++requestNumber.current;
+    setDemo(true);
+    setOrder([]);
+    nav("Pulse");
+    setMessage("");
+    setError("");
+    setData({
+      admin: false,
+      name: "Guest",
+      polls: seed(Date.now()).map((p) => ({
+        ...p,
+        counts: {},
+        notes: [],
+        mine: 0,
+        choice: "",
+        note: "",
+        updated: 0,
+        saved: "",
+      })),
+    });
+  }
+  async function api(body?: {
+    action?: string;
+    id?: string;
+    save?: boolean;
+    choice?: string;
+    note?: string;
+  }) {
+    // Sample activity lives only in this tab. No demo request reaches the shared database.
+    if (demo) {
+      if (!body) return true;
+      if (!["vote", "save"].includes(body.action || "")) return false;
+      setData((prev) => ({
+        ...prev,
+        polls: prev.polls.map((p) =>
+          p.id !== body.id
+            ? p
+            : body.action === "save"
+              ? { ...p, saved: body.save ? p.id : "" }
+              : {
+                  ...p,
+                  choice: body.choice || "",
+                  note: body.note || "",
+                  updated: Date.now(),
+                },
+        ),
+      }));
+      return true;
+    }
+    // A background refresh can finish after a vote. Only the newest reply wins.
+    const n = ++requestNumber.current;
     if (body) {
-      wait(true);
-      say("");
+      setBusy(true);
+      setMessage("");
     }
     try {
-      const r = await request(
-        "/api/pulse",
-        body
-          ? {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(body),
-            }
-          : { cache: "no-store" },
-      );
-      if (!r.ok)
-        throw Error(
-          ((await r.json()) as { message: string }).message ||
-            "Could not load polls",
-        );
-      const d = (await r.json()) as typeof data;
-      if (n === seq.current) {
-        set(d);
-        fail("");
+      const d = await request("/api/pulse", body);
+      if (n === requestNumber.current) {
+        setData(d);
+        setError("");
       }
       return true;
     } catch (e) {
-      fail(e instanceof Error ? e.message : "Connection interrupted");
+      setError(e instanceof Error ? e.message : "Connection interrupted");
       return false;
     } finally {
-      if (body) wait(false);
+      if (body) setBusy(false);
     }
   }
   useEffect(() => {
-    theme(localStorage.mode === "light");
+    setLight(localStorage.mode === "light");
     read(localStorage.seen || "");
-    api();
+    if (guest) startDemo();
+    else api();
   }, []);
   useEffect(() => {
-    if (busy || out || drag[0] || drag[1]) return;
-    const t = setInterval(() => api(), 20000);
+    if (demo || busy || out || drag[0] || drag[1]) return;
+    const t = setInterval(() => {
+      if (!document.hidden) api();
+    }, 20000);
     return () => clearInterval(t);
-  }, [busy, out, drag]);
+  }, [demo, busy, out, drag]);
   const live = polls.filter(active),
     deck = live
       .filter((p) => !p.choice)
@@ -216,38 +195,38 @@ export default function Home() {
       .sort((a, b) => b.updated - a.updated)[0];
   const selected = polls.find((p) => p.id === id),
     index = cur ? categories.indexOf(cur.category) : 0,
-    Topic = topics[index];
+    Topic = topics[index] || MessagesSquare;
   const alerts = polls.map((p) => p.id + p.state).join();
   function open(p: Poll, m = "detail") {
-    pick(p.id);
-    show(m);
+    setSelectedId(p.id);
+    setModal(m);
   }
   function nav(s: string) {
-    go(s);
-    show("");
+    setPage(s);
+    setModal("");
     select("All");
     query("");
     window.scrollTo(0, 0);
   }
   async function vote(p: Poll, choice: string, note = p.note || "") {
     if (await api({ action: "vote", id: p.id, choice, note })) {
-      show("");
-      pick(p.id);
+      setModal("");
+      setSelectedId(p.id);
       toast(choice ? choice + " recorded" : "Response removed");
     }
   }
   async function cast(i: number) {
     if (!cur || busy || out) return;
-    fly(true);
+    setLeaving(true);
     move([i === 1 ? 0 : (i - 1) * 650, i === 1 ? -850 : -40]);
     await new Promise((r) => setTimeout(r, 235));
     await vote(cur, choices[i]);
-    fly(false);
+    setLeaving(false);
     move([0, 0]);
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (e.key === "Escape") show("");
+      if (e.key === "Escape") setModal("");
       if (!modal && page === "Pulse" && cur) {
         const i = ["ArrowLeft", "ArrowUp", "ArrowRight"].indexOf(e.key);
         if (i >= 0 && !e.repeat) {
@@ -304,8 +283,7 @@ export default function Home() {
           <div>
             <small>
               {p.state === "Approved" && <Glyph name="gavel" />}
-              {p.category} · {p.state === "Idea" ? "Student idea" : time(p)}{" "}
-              {p.choice && " · " + p.choice}
+              {p.category} · {time(p)} {p.choice && " · " + p.choice}
             </small>
             <h3>{p.question}</h3>
           </div>
@@ -337,13 +315,13 @@ export default function Home() {
       new Blob(
         [
           [
-            "Proposal,Disagree,Neutral,Agree,Endorse",
+            "Proposal,Disagree,Neutral,Agree",
             ...polls.map((p) =>
               [
                 '"' +
                   p.question.replace(/^[=+@-]/, "'$&").replaceAll('"', '""') +
                   '"',
-                ...[...choices, "Endorse"].map((c) => p.counts[c] || 0),
+                ...choices.map((c) => p.counts[c] || 0),
               ].join(","),
             ),
           ].join("\n"),
@@ -366,10 +344,8 @@ export default function Home() {
         : page === "Decisions"
           ? p.state !== "Pending" &&
             p.state !== "Declined" &&
-            p.state !== "Archived" &&
             (p.response || p.end <= Date.now())
-          : page !== "Explore" ||
-            !["Pending", "Declined", "Archived"].includes(p.state),
+          : page !== "Explore" || !["Pending", "Declined"].includes(p.state),
     )
     .filter(
       (p) =>
@@ -393,7 +369,7 @@ export default function Home() {
             title="Switch theme"
             onClick={() => {
               localStorage.mode = light ? "dark" : "light";
-              theme(!light);
+              setLight(!light);
             }}
           >
             {light ? <Moon /> : <Sun />}
@@ -401,7 +377,7 @@ export default function Home() {
           <button
             title="Notifications"
             onClick={() => {
-              show("Notifications");
+              setModal("Notifications");
               read(alerts);
               localStorage.seen = alerts;
             }}
@@ -409,24 +385,36 @@ export default function Home() {
             <Bell />
             {alerts !== seen && <i />}
           </button>
-          <button
-            title="Account and administration"
-            className="avatar"
-            onClick={() => show("Account")}
-          >
-            {name.includes(" ")
-              ? name
-                  .trim()
-                  .split(" ")
-                  .filter(Boolean)
-                  .map((s) => s[0])
-                  .slice(0, 2)
-                  .join("")
-                  .toUpperCase()
-              : name.slice(0, 2).toUpperCase()}
-          </button>
+          {guest ? (
+            <SignIn />
+          ) : demo ? (
+            <a href="/">Exit demo</a>
+          ) : (
+            <button
+              title="Account and administration"
+              className="avatar"
+              onClick={() => setModal("Account")}
+            >
+              {name.includes(" ")
+                ? name
+                    .trim()
+                    .split(" ")
+                    .filter(Boolean)
+                    .map((s) => s[0])
+                    .slice(0, 2)
+                    .join("")
+                    .toUpperCase()
+                : name.slice(0, 2).toUpperCase()}
+            </button>
+          )}
         </div>
       </header>
+      {demo && (
+        <div className="demoBar">
+          <span>Demo · Votes stay in this tab</span>
+          <button onClick={startDemo}>Reset</button>
+        </div>
+      )}
       {page === "Pulse" ? (
         <main>
           {cur ? (
@@ -452,88 +440,23 @@ export default function Home() {
                 </small>
               </div>
               <div className="stack">
-                <article
-                  key={cur.id}
-                  className={
-                    "card tone" +
-                    index +
-                    (out ? " out" : "") +
-                    (dir !== 1 && Math.abs(x) > 10
-                      ? x > 0
-                        ? " warm"
-                        : " cool"
-                      : "")
-                  }
-                  style={{
-                    transform:
-                      "translate(" +
-                      x +
-                      "px," +
-                      y +
-                      "px) rotate(" +
-                      x / 15 +
-                      "deg)",
+                <VoteCard
+                  {...{
+                    cur,
+                    index,
+                    out,
+                    dir,
+                    x,
+                    y,
+                    busy,
+                    start,
+                    move,
+                    cast,
+                    Topic,
+                    save,
+                    open,
                   }}
-                  onPointerDown={(e) => {
-                    if (
-                      busy ||
-                      out ||
-                      (e.target as Element).closest("button") ||
-                      !e.isPrimary
-                    )
-                      return;
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    start.current = [e.clientX, e.clientY];
-                  }}
-                  onPointerMove={(e) => {
-                    if (start.current.length && e.isPrimary)
-                      move([
-                        e.clientX - start.current[0],
-                        Math.min(0, e.clientY - start.current[1]),
-                      ]);
-                  }}
-                  onPointerCancel={() => {
-                    start.current = [];
-                    move([0, 0]);
-                  }}
-                  onPointerUp={(e) => {
-                    if (!start.current.length || !e.isPrimary) return;
-                    start.current = [];
-                    dir === -1 ? move([0, 0]) : cast(dir);
-                  }}
-                >
-                  <div className="tag">
-                    <Topic />
-                    {cur.category}
-                    {index === 0 ? " Life" : ""}
-                  </div>
-                  <button
-                    className="bookmark"
-                    title={cur.saved ? "Remove bookmark" : "Bookmark"}
-                    onClick={() => save(cur)}
-                  >
-                    <Bookmark fill={cur.saved ? "currentColor" : "none"} />
-                  </button>
-                  <h1 className={cur.question.length > 78 ? "long" : ""}>
-                    {cur.question}
-                  </h1>
-                  <div className="art">
-                    <Art i={index} />
-                  </div>
-                  <Tradeoff text={cur.tradeoff} />
-                  <div className="foot">
-                    <span>
-                      <Clock3 />
-                      {time(cur)}
-                    </span>
-                    <button onClick={() => open(cur)}>
-                      View details <ChevronRight />
-                    </button>
-                  </div>
-                  {dir !== -1 && (
-                    <strong className={"stamp a" + dir}>{choices[dir]}</strong>
-                  )}
-                </article>
+                />
               </div>
               {buttons(cur, true)}
               <div className="extra">
@@ -544,7 +467,7 @@ export default function Home() {
                 <em />
                 <button
                   onClick={() => {
-                    sort([...order, cur.id]);
+                    setOrder([...order, cur.id]);
                     if (deck.length === 1) nav("Explore");
                   }}
                 >
@@ -558,13 +481,17 @@ export default function Home() {
               {name && (
                 <>
                   <p>
-                    You’ve responded to {live.length} active polls. You can
-                    still change your choices before voting closes.
+                    {live.length
+                      ? "You can change your choices before voting closes."
+                      : "No polls are open yet. Propose a change or try the sample deck."}
                   </p>
+                  <button className="row" onClick={startDemo}>
+                    {demo ? "Restart demo" : "Try sample deck"}
+                  </button>
                   <button className="primary" onClick={() => nav("Activity")}>
                     Review votes
                   </button>{" "}
-                  <button onClick={() => show("Raise an idea")}>
+                  <button onClick={() => setModal("Raise an idea")}>
                     Raise an idea
                   </button>
                 </>
@@ -573,107 +500,35 @@ export default function Home() {
           )}
         </main>
       ) : (
-        <section>
-          <div className="title">
-            <h2>{page}</h2>
-            {page === "Admin" ? (
-              <button onClick={csv}>
-                <Download /> CSV
-              </button>
-            ) : page === "Explore" ? (
-              <button className="primary" onClick={() => show("Create poll")}>
-                <Plus />
-                Create poll
-              </button>
-            ) : null}
-          </div>
-          {page === "Decisions" ? (
-            <p>See how campus proposals turned out and what changed.</p>
-          ) : page === "Activity" ? (
-            <div className="tabs">
-              {["All", "Saved", "My ideas"].map((s) => (
-                <button
-                  key={s}
-                  className={filter === s ? "primary" : ""}
-                  onClick={() => select(s)}
-                >
-                  {s === "All" ? "My votes" : s}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <>
-              {page === "Admin" && (
-                <p>
-                  {live.length} active polls ·{" "}
-                  {polls.reduce(
-                    (sum, p) =>
-                      sum + choices.reduce((n, c) => n + (p.counts[c] || 0), 0),
-                    0,
-                  )}{" "}
-                  votes · {polls.filter((p) => p.state === "Pending").length}{" "}
-                  pending
-                </p>
-              )}
-              <div className="tabs">
-                {page === "Admin" && (
-                  <button
-                    className="primary"
-                    onClick={() => show("Create poll")}
-                  >
-                    <Plus />
-                    Create poll
-                  </button>
-                )}
-                {page === "Admin" && (
-                  <button onClick={() => select("Pending")}>
-                    Review pending
-                  </button>
-                )}
-                {admin && page === "Explore" && (
-                  <button onClick={() => nav("Admin")}>
-                    <ChartColumn />
-                    Admin
-                  </button>
-                )}
-              </div>
-              <div className="tabs">
-                <input
-                  placeholder="Search proposals"
-                  value={search}
-                  onChange={(e) => query(e.target.value)}
-                />
-                <select
-                  aria-label="Filter proposals"
-                  value={filter}
-                  onChange={(e) => select(e.target.value)}
-                >
-                  {[
-                    "All",
-                    "Active",
-                    ...(page === "Admin" ? ["Pending"] : []),
-                    ...categories,
-                  ].map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-            </>
-          )}
-          {rows(
-            page === "Activity"
-              ? [...list].sort((a, b) => b.updated - a.updated)
-              : list,
-          )}
-        </section>
+        <Explore
+          {...{
+            page,
+            csv,
+            setModal,
+            filter,
+            select,
+            live,
+            polls,
+            admin,
+            nav,
+            search,
+            query,
+            rows,
+            list,
+          }}
+        />
       )}
       {modal && (
         <div
           className="veil"
-          onClick={(e) => e.currentTarget === e.target && show("")}
+          onClick={(e) => e.currentTarget === e.target && setModal("")}
         >
           <section role="dialog" aria-modal="true">
-            <button title="Close" className="close" onClick={() => show("")}>
+            <button
+              title="Close"
+              className="close"
+              onClick={() => setModal("")}
+            >
               <X />
             </button>
             {modal === "Account" ? (
@@ -682,8 +537,27 @@ export default function Home() {
                 <p>
                   {name} · {admin ? "Owner" : "Member"}
                 </p>
-                <button onClick={() => client?.auth.signOut()}>Sign out</button>
-                <button className="row" onClick={() => show("Raise an idea")}>
+                <p>IIITDM Kancheepuram</p>
+                <button className="row" onClick={startDemo}>
+                  Try sample deck
+                </button>
+                <button
+                  className="login"
+                  onClick={async () => {
+                    try {
+                      await request("/api/auth/logout", {});
+                      window.location.replace("/");
+                    } catch {
+                      toast("Sign out failed. Please retry.");
+                    }
+                  }}
+                >
+                  Sign out
+                </button>
+                <button
+                  className="row"
+                  onClick={() => setModal("Raise an idea")}
+                >
                   Raise an idea <Plus />
                 </button>
                 {admin && (
@@ -703,9 +577,9 @@ export default function Home() {
                   Saved polls <Bookmark />
                 </button>
                 <p>
-                  Swipe left to disagree, up for neutral, or right to agree. The
-                  first seven proposals are examples. Votes are linked to your
-                  account. Admin reports show totals and unattributed comments.
+                  Swipe left to disagree, up for neutral, or right to agree.
+                  Votes are linked to your account. Admin reports show totals
+                  and unattributed comments.
                 </p>
               </>
             ) : modal === "Notifications" ? (
@@ -716,72 +590,29 @@ export default function Home() {
             ) : ["Create poll", "Raise an idea"].includes(modal) ? (
               <>
                 <h2>{modal}</h2>
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const f = Object.fromEntries(new FormData(e.currentTarget));
-                    if (
-                      await api({
-                        ...f,
-                        action: "create",
-                        days: Number(f.days),
-                      })
-                    ) {
-                      nav(admin ? "Admin" : "Activity");
-                      select(admin ? "Pending" : "My ideas");
-                      toast("Submitted for admin approval");
-                    }
-                  }}
-                >
-                  <label>
-                    Question
-                    <input
-                      required
-                      name="question"
-                      maxLength={110}
-                      placeholder="Should we…?"
-                    />
-                  </label>
-                  <label>
-                    Category
-                    <select name="category">
-                      {categories.map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Proposal details
-                    <textarea required name="detail" maxLength={650} />
-                  </label>
-                  <label>
-                    Trade-off
-                    <textarea
-                      required
-                      maxLength={115}
-                      name="tradeoff"
-                      placeholder="Who pays, waits or gives something up?"
-                    />
-                  </label>
-                  <label>
-                    Days open after approval
-                    <input
-                      name="days"
-                      type="number"
-                      required
-                      defaultValue="7"
-                      min="1"
-                      max="90"
-                    />
-                  </label>
-                  <button className="primary" disabled={busy}>
-                    Submit for approval
-                  </button>
-                </form>
+                {demo ? (
+                  <>
+                    <p>
+                      Sign in to submit a proposal for administrator review.
+                      Demo votes stay separate.
+                    </p>
+                    {guest ? (
+                      <SignIn />
+                    ) : (
+                      <a className="login" href="/">
+                        Return to campus
+                      </a>
+                    )}
+                  </>
+                ) : (
+                  <CreatePollForm
+                    {...{ api, nav, admin, select, toast, busy }}
+                  />
+                )}
               </>
             ) : (
               selected && (
-                <Details
+                <PollDetails
                   key={selected.id + modal}
                   {...{
                     p: selected,
@@ -790,7 +621,7 @@ export default function Home() {
                     save,
                     vote,
                     api,
-                    show,
+                    setModal,
                     busy,
                   }}
                 />
@@ -810,8 +641,8 @@ export default function Home() {
             {msg.includes(" recorded") && selected && active(selected) && (
               <button
                 onClick={() => {
-                  show("Suggestion");
-                  say("");
+                  setModal("Suggestion");
+                  setMessage("");
                 }}
               >
                 Add reason
@@ -823,195 +654,10 @@ export default function Home() {
     </div>
   );
 }
-function Details({ p, modal, buttons, save, vote, api, show, busy }: any) {
-  const manage = modal === "manage",
-    idea = p.state === "Idea",
-    total = choices.reduce((n, c) => n + (p.counts[c] || 0), 0);
-  const [choice, change] = useState(p.choice || "Disagree");
+function SignIn() {
   return (
-    <>
-      <small>
-        {p.category} · {time(p)}
-      </small>
-      <h2>{p.question}</h2>
-      <p>{p.detail}</p>
-      <Tradeoff text={p.tradeoff} />
-      {p.response && <blockquote>{p.response}</blockquote>}
-      {idea && <p>{p.counts.Endorse || 0} endorsements</p>}
-      {idea && p.end > Date.now() && !manage && (
-        <button
-          className="primary"
-          onClick={() => vote(p, p.choice ? "" : "Endorse")}
-        >
-          {p.choice ? "Withdraw endorsement" : "Endorse idea"}
-        </button>
-      )}
-      {p.state === "Pending" && (
-        <p>
-          Only the author and administrator can see this proposal until
-          approval. Voting will run for {p.duration} days.
-        </p>
-      )}
-      {!idea &&
-        !["Pending", "Declined"].includes(p.state) &&
-        (manage || !active(p)) && (
-          <>
-            <h3>
-              {total} {total === 1 ? "vote" : "votes"}
-            </h3>
-            {choices.map((c, i) => (
-              <div key={c} className={"bar a" + i}>
-                {c} · {p.counts[c] || 0}{" "}
-                <div>
-                  <b
-                    style={{
-                      width: ((p.counts[c] || 0) / (total || 1)) * 100 + "%",
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </>
-        )}
-      {manage ? (
-        <>
-          {p.notes.length > 0 && (
-            <>
-              <h3>Reasons and suggestions</h3>
-              {p.notes.map((s: string, i: number) => (
-                <blockquote key={i}>{s}</blockquote>
-              ))}
-            </>
-          )}
-          {p.state === "Pending" && manage && (
-            <>
-              <button
-                disabled={busy}
-                className="primary"
-                onClick={async () => {
-                  if (await api({ action: "open", id: p.id })) show("");
-                }}
-              >
-                <Glyph name="gavel" />
-                Approve and open voting
-              </button>
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (
-                    await api({
-                      action: "decline",
-                      id: p.id,
-                      response: new FormData(e.currentTarget).get("response"),
-                    })
-                  )
-                    show("");
-                }}
-              >
-                <label>
-                  Reason for declining
-                  <textarea name="response" maxLength={400} required />
-                </label>
-                <button disabled={busy}>Decline proposal</button>
-              </form>
-            </>
-          )}
-          {idea && (
-            <button
-              className="primary"
-              onClick={async () => {
-                if (
-                  await api({
-                    action: "open",
-                    id: p.id,
-                    tradeoff:
-                      p.tradeoff ||
-                      prompt("Enter the trade-off for this older idea"),
-                  })
-                )
-                  show("");
-              }}
-            >
-              Open for voting · 7 days
-            </button>
-          )}
-          {p.state === "Open" && !p.response && (
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (
-                  await api({
-                    ...Object.fromEntries(new FormData(e.currentTarget)),
-                    action: "decide",
-                    id: p.id,
-                  })
-                )
-                  show("");
-              }}
-            >
-              <label>
-                Final decision
-                <select name="state">
-                  <option>Approved</option>
-                  <option>Modified</option>
-                  <option>Rejected</option>
-                </select>
-              </label>
-              <textarea
-                placeholder="Explain the decision"
-                name="response"
-                maxLength={400}
-                required
-              />
-              <button className="primary" disabled={busy}>
-                Close and publish decision
-              </button>
-            </form>
-          )}
-        </>
-      ) : (
-        active(p) && (
-          <>
-            {modal === "detail" && (
-              <>
-                {buttons(p)}
-                <button onClick={() => save(p)}>
-                  <Bookmark />
-                  {p.saved ? "Remove bookmark" : "Save poll"}
-                </button>
-              </>
-            )}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                vote(p, choice, new FormData(e.currentTarget).get("note"));
-              }}
-            >
-              <label>
-                My vote
-                <select value={choice} onChange={(e) => change(e.target.value)}>
-                  {choices.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Reason or alternative
-                <textarea
-                  name="note"
-                  defaultValue={p.note || ""}
-                  maxLength={400}
-                  placeholder="What would you change?"
-                  required
-                />
-              </label>
-              <button className="primary" disabled={busy}>
-                Save vote and feedback
-              </button>
-            </form>
-          </>
-        )
-      )}
-    </>
+    <a className="login" href="/">
+      Sign in
+    </a>
   );
 }

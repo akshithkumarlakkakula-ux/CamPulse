@@ -7,6 +7,7 @@ export const categories = [
   "Academics",
   "Sports",
   "Campus",
+  "Miscellaneous",
 ];
 export const examples = [
   [
@@ -44,6 +45,11 @@ export const examples = [
     "Add filtered water stations near the lecture halls.",
     0,
   ],
+  [
+    "Should we start a campus lost and found desk?",
+    "Set up a staffed desk in the student centre for collecting and returning lost items.",
+    6,
+  ],
 ] as const;
 export function seed(start: number) {
   return examples.map(([question, detail, d], i) => ({
@@ -69,4 +75,5 @@ const costs = [
   "The same quizzes would be spread across four days, so two could fall on one day.",
   "The courts would close at 8 PM instead of 10 PM to keep staffing hours the same.",
   "The campus would postpone new shaded seating until next term.",
+  "Each club would have to cover one two-hour desk shift per month.",
 ];

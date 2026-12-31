@@ -1110,3 +1110,30 @@ section .cost {
     min-height: calc(100svh - 162px);
   }
 }
+.entry {
+  max-width: 420px;
+  margin: 20px auto;
+  text-align: center;
+}
+.entry form {
+  display: grid;
+  gap: 14px;
+}
+.entry label {
+  text-align: left;
+}
+.entry .try {
+  display: block;
+  border-top: 1px solid var(--line);
+  padding: 18px 0 8px;
+  color: var(--gold);
+  margin-top: 22px;
+  font-weight: 650;
+}
+.entry small {
+  color: var(--soft);
+}
+.entry [role="alert"] {
+  margin: 0;
+  font-size: 15px;
+}
