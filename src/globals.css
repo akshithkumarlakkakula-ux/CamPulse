@@ -5,7 +5,7 @@ body {
   margin: 0;
   background: #140f0d;
   font:
-    18px "EB Garamond",
+    18px "Google Sans",
     sans-serif;
 }
 button,
@@ -67,17 +67,22 @@ svg {
   z-index: -2;
 }
 .scene {
-  background: url("/campus.png") center center/100% 100% no-repeat;
+  background: url("/night.webp") center center/cover no-repeat;
 }
 .scene:after {
   content: "";
-  background: linear-gradient(#130e1077, #27191836 47%, #100c0ac9 89%, #100d0c);
+  background: linear-gradient(
+    #09111c99,
+    transparent 47%,
+    #050c15cf 89%,
+    #050b12
+  );
 }
 .light .scene {
-  filter: sepia(0.6) brightness(1.4);
+  background-image: url("/day.webp");
 }
 .light .scene:after {
-  background: linear-gradient(#ffe6b365, #fbd9b161, #ffe6c3d9);
+  background: linear-gradient(#fff4d987, transparent 40%, #fff6d7ed 94%);
 }
 header,
 .tools,
@@ -99,7 +104,7 @@ header {
 }
 .brand {
   font:
-    normal 29px "Black Ops One",
+    700 27px "Google Sans",
     serif;
   letter-spacing: -1px;
   gap: 12px;
@@ -192,7 +197,7 @@ main {
   background: var(--gold);
 }
 .progress small {
-  font: normal 14px "Black Ops One";
+  font: 600 14px "Google Sans";
   white-space: nowrap;
 }
 .progress button {
@@ -237,7 +242,10 @@ main {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8% 8% 5.3%;
+  padding: 6% 7% 5%;
+  transition:
+    background-color 0.13s,
+    box-shadow 0.13s;
   outline: 1px solid #50331864;
   outline-offset: -10px;
   overflow: hidden;
@@ -286,7 +294,7 @@ main {
   gap: 7px;
 }
 .tag {
-  font: normal 12px "Black Ops One";
+  font: 700 12px "Google Sans";
   letter-spacing: 2.1px;
   text-transform: uppercase;
   color: #604832;
@@ -307,21 +315,11 @@ main {
 h1,
 h2,
 h3 {
-  font-family: "Black Ops One", serif;
+  font-family: "Google Sans", serif;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-h1 {
-  font-size: clamp(27px, 3.65svh, 36px);
-  line-height: 1.12;
-  letter-spacing: -0.9px;
-  text-align: center;
-  margin: 5% -1% 4%;
-  font-weight: 600;
-}
-.long {
-  font-size: clamp(21px, 2.8vh, 28px);
-}
+
 .doors,
 .drawing {
   min-height: 0;
@@ -372,7 +370,7 @@ h1 {
 .drawing {
   aspect-ratio: 1;
   height: 52%;
-  background: url(/topics.png) no-repeat;
+  background: url(/topics.webp) no-repeat;
   background-size: 300% 200%;
   animation: bob 4s ease-in-out infinite;
 }
@@ -450,7 +448,7 @@ h1 {
   top: 42%;
   padding: 16px 28px;
   border: 3px solid;
-  font: bold 26px "Black Ops One";
+  font: bold 26px "Google Sans";
   transform: rotate(-9deg);
   border-radius: 8px;
 }
@@ -660,7 +658,7 @@ section .actions span {
   }
   .scene {
     background-size: auto 100%;
-    background-position: 28% center;
+    background-position: 74% center;
   }
   .stack {
     height: clamp(370px, 51svh, 485px);
@@ -779,16 +777,9 @@ section .actions span {
   }
 }
 @font-face {
-  font-family: "Black Ops One";
-  src: url("/fonts/Black_Ops_One/BlackOpsOne-Regular.ttf") format("truetype");
-  font-weight: 400 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: "EB Garamond";
-  src: url("/fonts/EB_Garamond/EBGaramond-VariableFont_wght.ttf")
-    format("truetype");
-  font-weight: 400 800;
+  font-family: "Google Sans";
+  src: url("/fonts/google.woff2") format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
 body {
@@ -805,8 +796,8 @@ h3,
 strong,
 b,
 .stamp {
-  font-family: "Black Ops One";
-  font-weight: 400;
+  font-family: "Google Sans";
+  font-weight: 700;
   letter-spacing: 0;
 }
 .glyph {
@@ -836,18 +827,13 @@ button,
 section small,
 .foot,
 .extra button {
-  font-size: 17px;
+  font-size: 15px;
 }
 .foot button,
 .primary {
   font-size: 14px;
 }
-.card {
-  padding: 6% 7% 5%;
-  transition:
-    background-color 0.13s,
-    box-shadow 0.13s;
-}
+
 .card.out {
   transition:
     transform 0.24s ease-in,
@@ -862,7 +848,9 @@ section small,
   box-shadow: 0 0 70px #4faff8b0;
 }
 h1 {
-  font-size: clamp(23px, 3.15svh, 31px);
+  text-align: center;
+  letter-spacing: -0.03em;
+  font-size: clamp(22px, 3.1svh, 30px);
   line-height: 1.08;
   margin: 4% 0 3%;
   flex: none;
@@ -896,8 +884,8 @@ h1.long {
   margin-top: -3cqh;
 }
 .cost {
-  font-size: 19px;
-  line-height: 1.14;
+  font-size: 16px;
+  line-height: 1.3;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -950,7 +938,7 @@ section .cost {
     font-size: 18px;
   }
   .cost {
-    font-size: 17px;
+    font-size: 15px;
   }
   .tabs {
     gap: 5px;
@@ -967,10 +955,10 @@ section .cost {
     font-size: 21px;
   }
   .card h1.long {
-    font-size: 17px;
+    font-size: 15px;
   }
   .cost {
-    font-size: 17px;
+    font-size: 15px;
   }
   .foot,
   .extra button {
@@ -1001,5 +989,124 @@ section .cost {
   }
   .cost {
     font-size: 16px;
+  }
+}
+
+.tools a,
+.login {
+  background: var(--gold);
+  color: var(--panel);
+  text-decoration: none;
+  padding: 10px 16px;
+  border-radius: 30px;
+  font-weight: 650;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+}
+.tools a {
+  white-space: nowrap;
+}
+.misc {
+  position: relative;
+  color: #2f3029;
+  animation: bob 4s infinite ease-in-out;
+}
+.misc svg:first-child {
+  width: 105px;
+  height: 105px;
+  stroke-width: 1.35;
+}
+.misc svg:last-child {
+  position: absolute;
+  right: -24px;
+  top: -6px;
+  width: 31px;
+  height: 31px;
+}
+.tone7 {
+  background: #dfd7ef;
+}
+.demoBar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--soft);
+  margin-bottom: -9px;
+}
+.demoBar button {
+  font-size: 13px;
+  text-decoration: underline;
+  padding: 3px;
+}
+.progress {
+  padding: 0 6px;
+}
+.card .cost {
+  line-height: 1.25;
+}
+.card .art {
+  min-height: 38px;
+}
+.app .actions button {
+  font-size: 14px;
+}
+.app .extra button {
+  font-size: 14px;
+}
+@media (max-width: 960px) {
+  .tools {
+    gap: 2px;
+  }
+  .brand {
+    font-size: 20px;
+  }
+  .tools a {
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+  .demoBar {
+    margin-bottom: -5px;
+  }
+  .card .cost {
+    font-size: 14px;
+  }
+  .misc svg:first-child {
+    height: 65px;
+    width: 65px;
+  }
+  .app .extra button {
+    font-size: 13px;
+  }
+  .card h1.long {
+    font-size: 16px;
+  }
+}
+@media (max-width: 365px) {
+  .brand svg {
+    display: none;
+  }
+  .app .extra button {
+    font-size: 12px;
+  }
+  .tools button {
+    padding: 5px;
+  }
+  .card .cost {
+    font-size: 13px;
+  }
+}
+.demoBar {
+  padding-top: 6px;
+  margin-bottom: 0;
+}
+.demoBar + main {
+  min-height: calc(100svh - 110px);
+}
+@media (max-width: 960px) {
+  .demoBar + main {
+    min-height: calc(100svh - 162px);
   }
 }
