@@ -12,7 +12,7 @@ CamPulse is a campus voting platform where students can review proposed changes,
 
 [![Try the demo](https://img.shields.io/badge/Try_the_demo-No_account_needed-F4B875?style=for-the-badge)](https://campulse-iiitdm-ak.boomingamity16.chatgpt.site/?demo)
 
-## Why I built CamPulse
+## The Inspiration for Building CamPulse
 
 I started CamPulse after seeing how a change to hostel room allocation affected students at IIITDM Kancheepuram. Rooms were to be assigned at random, and students who wanted to stay with their current roommates had little opportunity to express that preference before the decision was made.
 
