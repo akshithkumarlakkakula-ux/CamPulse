@@ -1,42 +1,42 @@
 import { Layers, Bookmark, Clock3, ChevronRight } from "lucide-react";
 import { choices, Poll, time, Tradeoff, Art } from "./pollUi";
 export function VoteCard({
-  cur,
+  currentPoll,
   index,
   out,
-  dir,
+  direction,
   x,
   y,
   busy,
   start,
-  move,
-  cast,
+  setDrag,
+  castVote,
   Topic,
   save,
   open,
 }: {
-  cur: Poll;
+  currentPoll: Poll;
   index: number;
   out: boolean;
-  dir: number;
+  direction: number;
   x: number;
   y: number;
   busy: boolean;
   start: React.RefObject<number[]>;
-  move: (a: number[]) => void;
-  cast: (i: number) => void;
+  setDrag: (a: number[]) => void;
+  castVote: (i: number) => void;
   Topic: typeof Layers;
   save: (p: Poll) => void;
   open: (p: Poll) => void;
 }) {
   return (
     <article
-      key={cur.id}
+      key={currentPoll.id}
       className={
         "card tone" +
         index +
         (out ? " out" : "") +
-        (dir !== 1 && Math.abs(x) > 10 ? (x > 0 ? " warm" : " cool") : "")
+        (direction !== 1 && Math.abs(x) > 10 ? (x > 0 ? " warm" : " cool") : "")
       }
       style={{
         transform:
@@ -55,49 +55,51 @@ export function VoteCard({
       }}
       onPointerMove={(e) => {
         if (start.current.length && e.isPrimary)
-          move([
+          setDrag([
             e.clientX - start.current[0],
             Math.min(0, e.clientY - start.current[1]),
           ]);
       }}
       onPointerCancel={() => {
         start.current = [];
-        move([0, 0]);
+        setDrag([0, 0]);
       }}
       onPointerUp={(e) => {
         if (!start.current.length || !e.isPrimary) return;
         start.current = [];
-        dir === -1 ? move([0, 0]) : cast(dir);
+        direction === -1 ? setDrag([0, 0]) : castVote(direction);
       }}
     >
       <div className="tag">
         <Topic />
-        {cur.category}
+        {currentPoll.category}
         {index === 0 ? " Life" : ""}
       </div>
       <button
         className="bookmark"
-        title={cur.saved ? "Remove bookmark" : "Bookmark"}
-        onClick={() => save(cur)}
+        title={currentPoll.saved ? "Remove bookmark" : "Bookmark"}
+        onClick={() => save(currentPoll)}
       >
-        <Bookmark fill={cur.saved ? "currentColor" : "none"} />
+        <Bookmark fill={currentPoll.saved ? "currentColor" : "none"} />
       </button>
-      <h1 className={cur.question.length > 78 ? "long" : ""}>{cur.question}</h1>
+      <h1 className={currentPoll.question.length > 78 ? "long" : ""}>
+        {currentPoll.question}
+      </h1>
       <div className="art">
         <Art i={index} />
       </div>
-      <Tradeoff text={cur.tradeoff} />
+      <Tradeoff text={currentPoll.tradeoff} />
       <div className="foot">
         <span>
           <Clock3 />
-          {time(cur)}
+          {time(currentPoll)}
         </span>
-        <button onClick={() => open(cur)}>
+        <button onClick={() => open(currentPoll)}>
           View details <ChevronRight />
         </button>
       </div>
-      {dir !== -1 && (
-        <strong className={"stamp a" + dir}>{choices[dir]}</strong>
+      {direction !== -1 && (
+        <strong className={"stamp a" + direction}>{choices[direction]}</strong>
       )}
     </article>
   );

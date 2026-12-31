@@ -2,16 +2,16 @@ import { categories } from "./sample";
 type Update = (value: string) => void;
 export function CreatePollForm({
   api,
-  nav,
+  navigate,
   admin,
-  select,
+  setFilter,
   toast,
   busy,
 }: {
   api: (body: object) => Promise<boolean>;
-  nav: Update;
+  navigate: Update;
   admin: boolean;
-  select: Update;
+  setFilter: Update;
   toast: Update;
   busy: boolean;
 }) {
@@ -27,8 +27,8 @@ export function CreatePollForm({
             days: Number(f.days),
           })
         ) {
-          nav(admin ? "Admin" : "Activity");
-          select(admin ? "Pending" : "My ideas");
+          navigate(admin ? "Admin" : "Activity");
+          setFilter(admin ? "Pending" : "My ideas");
           toast("Submitted for admin approval");
         }
       }}

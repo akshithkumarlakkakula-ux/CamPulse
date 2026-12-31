@@ -8,13 +8,13 @@ export function Explore({
   csv,
   setModal,
   filter,
-  select,
+  setFilter,
   live,
   polls,
   admin,
-  nav,
+  navigate,
   search,
-  query,
+  setSearch,
   rows,
   list,
 }: {
@@ -22,13 +22,13 @@ export function Explore({
   csv: () => void;
   setModal: Update;
   filter: string;
-  select: Update;
+  setFilter: Update;
   live: Poll[];
   polls: Poll[];
   admin: boolean;
-  nav: Update;
+  navigate: Update;
   search: string;
-  query: Update;
+  setSearch: Update;
   rows: (p: Poll[]) => React.ReactNode;
   list: Poll[];
 }) {
@@ -55,7 +55,7 @@ export function Explore({
             <button
               key={s}
               className={filter === s ? "primary" : ""}
-              onClick={() => select(s)}
+              onClick={() => setFilter(s)}
             >
               {s === "All" ? "My votes" : s}
             </button>
@@ -75,10 +75,12 @@ export function Explore({
               </button>
             )}
             {page === "Admin" && (
-              <button onClick={() => select("Pending")}>Review pending</button>
+              <button onClick={() => setFilter("Pending")}>
+                Review pending
+              </button>
             )}
             {admin && page === "Explore" && (
-              <button onClick={() => nav("Admin")}>
+              <button onClick={() => navigate("Admin")}>
                 <ChartColumn />
                 Admin
               </button>
@@ -88,12 +90,12 @@ export function Explore({
             <input
               placeholder="Search proposals"
               value={search}
-              onChange={(e) => query(e.target.value)}
+              onChange={(e) => setSearch(e.target.value)}
             />
             <select
               aria-label="Filter proposals"
               value={filter}
-              onChange={(e) => select(e.target.value)}
+              onChange={(e) => setFilter(e.target.value)}
             >
               {[
                 "All",

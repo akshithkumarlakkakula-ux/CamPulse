@@ -80,15 +80,15 @@ export default function Home({ guest }: { guest: boolean }) {
   const [light, setLight] = useState(localStorage.mode === "light"),
     [page, setPage] = useState("Pulse"),
     [modal, setModal] = useState(""),
-    [filter, select] = useState("All"),
-    [search, query] = useState(""),
+    [filter, setFilter] = useState("All"),
+    [search, setSearch] = useState(""),
     [id, setSelectedId] = useState(""),
     [msg, setMessage] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [order, setOrder] = useState<string[]>([]),
-    [seen, read] = useState("");
-  const [drag, move] = useState([0, 0]),
+    [seen, setSeen] = useState("");
+  const [drag, setDrag] = useState([0, 0]),
     [out, setLeaving] = useState(false);
   const start = useRef<number[]>([]),
     timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
@@ -106,7 +106,7 @@ export default function Home({ guest }: { guest: boolean }) {
     ++requestNumber.current;
     setDemo(true);
     setOrder([]);
-    nav("Pulse");
+    navigate("Pulse");
     setMessage("");
     setError("");
     setData({
@@ -174,7 +174,7 @@ export default function Home({ guest }: { guest: boolean }) {
   }
   useEffect(() => {
     setLight(localStorage.mode === "light");
-    read(localStorage.seen || "");
+    setSeen(localStorage.seen || "");
     if (guest) startDemo();
     else api();
   }, []);
@@ -189,23 +189,23 @@ export default function Home({ guest }: { guest: boolean }) {
     deck = live
       .filter((p) => !p.choice)
       .sort((a, b) => order.lastIndexOf(a.id) - order.lastIndexOf(b.id)),
-    cur = deck[0],
+    currentPoll = deck[0],
     last = live
       .filter((p) => p.choice)
       .sort((a, b) => b.updated - a.updated)[0];
   const selected = polls.find((p) => p.id === id),
-    index = cur ? categories.indexOf(cur.category) : 0,
+    index = currentPoll ? categories.indexOf(currentPoll.category) : 0,
     Topic = topics[index] || MessagesSquare;
   const alerts = polls.map((p) => p.id + p.state).join();
   function open(p: Poll, m = "detail") {
     setSelectedId(p.id);
     setModal(m);
   }
-  function nav(s: string) {
+  function navigate(s: string) {
     setPage(s);
     setModal("");
-    select("All");
-    query("");
+    setFilter("All");
+    setSearch("");
     window.scrollTo(0, 0);
   }
   async function vote(p: Poll, choice: string, note = p.note || "") {
@@ -215,23 +215,23 @@ export default function Home({ guest }: { guest: boolean }) {
       toast(choice ? choice + " recorded" : "Response removed");
     }
   }
-  async function cast(i: number) {
-    if (!cur || busy || out) return;
+  async function castVote(i: number) {
+    if (!currentPoll || busy || out) return;
     setLeaving(true);
-    move([i === 1 ? 0 : (i - 1) * 650, i === 1 ? -850 : -40]);
+    setDrag([i === 1 ? 0 : (i - 1) * 650, i === 1 ? -850 : -40]);
     await new Promise((r) => setTimeout(r, 235));
-    await vote(cur, choices[i]);
+    await vote(currentPoll, choices[i]);
     setLeaving(false);
-    move([0, 0]);
+    setDrag([0, 0]);
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.key === "Escape") setModal("");
-      if (!modal && page === "Pulse" && cur) {
+      if (!modal && page === "Pulse" && currentPoll) {
         const i = ["ArrowLeft", "ArrowUp", "ArrowRight"].indexOf(e.key);
         if (i >= 0 && !e.repeat) {
           e.preventDefault();
-          cast(i);
+          castVote(i);
         }
       }
     }
@@ -244,7 +244,7 @@ export default function Home({ guest }: { guest: boolean }) {
     );
   }
   const [x, y] = drag,
-    dir =
+    direction =
       y < -55 && -y > Math.abs(x) ? 1 : Math.abs(x) > 55 ? (x < 0 ? 0 : 2) : -1;
   const buttons = (p: Poll, main = false) => (
     <div className="actions">
@@ -255,9 +255,11 @@ export default function Home({ guest }: { guest: boolean }) {
             key={c}
             disabled={busy || out}
             className={
-              "a" + i + (p.choice === c || (main && dir === i) ? " chosen" : "")
+              "a" +
+              i +
+              (p.choice === c || (main && direction === i) ? " chosen" : "")
             }
-            onClick={() => (main ? cast(i) : vote(p, c))}
+            onClick={() => (main ? castVote(i) : vote(p, c))}
           >
             <span>
               {i === 1 ? (
@@ -297,7 +299,11 @@ export default function Home({ guest }: { guest: boolean }) {
   const links = pages.map((s, i) => {
     const Icon = marks[i];
     return (
-      <button className={page === s ? "on" : ""} key={s} onClick={() => nav(s)}>
+      <button
+        className={page === s ? "on" : ""}
+        key={s}
+        onClick={() => navigate(s)}
+      >
         {i === 0 ? (
           <Glyph name="swipe" />
         ) : i === 3 ? (
@@ -360,7 +366,7 @@ export default function Home({ guest }: { guest: boolean }) {
     <div className={light ? "app light" : "app"}>
       <div className="scene" />
       <header>
-        <button className="brand" onClick={() => nav("Pulse")}>
+        <button className="brand" onClick={() => navigate("Pulse")}>
           <Brand />
         </button>
         <nav>{links}</nav>
@@ -378,7 +384,7 @@ export default function Home({ guest }: { guest: boolean }) {
             title="Notifications"
             onClick={() => {
               setModal("Notifications");
-              read(alerts);
+              setSeen(alerts);
               localStorage.seen = alerts;
             }}
           >
@@ -417,7 +423,7 @@ export default function Home({ guest }: { guest: boolean }) {
       )}
       {page === "Pulse" ? (
         <main>
-          {cur ? (
+          {currentPoll ? (
             <>
               <div className="progress">
                 <button
@@ -442,33 +448,33 @@ export default function Home({ guest }: { guest: boolean }) {
               <div className="stack">
                 <VoteCard
                   {...{
-                    cur,
+                    currentPoll,
                     index,
                     out,
-                    dir,
+                    direction,
                     x,
                     y,
                     busy,
                     start,
-                    move,
-                    cast,
+                    setDrag,
+                    castVote,
                     Topic,
                     save,
                     open,
                   }}
                 />
               </div>
-              {buttons(cur, true)}
+              {buttons(currentPoll, true)}
               <div className="extra">
-                <button onClick={() => open(cur, "Suggestion")}>
+                <button onClick={() => open(currentPoll, "Suggestion")}>
                   <MessageSquare />
                   Suggest an alternative
                 </button>
                 <em />
                 <button
                   onClick={() => {
-                    setOrder([...order, cur.id]);
-                    if (deck.length === 1) nav("Explore");
+                    setOrder([...order, currentPoll.id]);
+                    if (deck.length === 1) navigate("Explore");
                   }}
                 >
                   Skip <ChevronsRight />
@@ -488,7 +494,10 @@ export default function Home({ guest }: { guest: boolean }) {
                   <button className="row" onClick={startDemo}>
                     {demo ? "Restart demo" : "Try sample deck"}
                   </button>
-                  <button className="primary" onClick={() => nav("Activity")}>
+                  <button
+                    className="primary"
+                    onClick={() => navigate("Activity")}
+                  >
                     Review votes
                   </button>{" "}
                   <button onClick={() => setModal("Raise an idea")}>
@@ -506,13 +515,13 @@ export default function Home({ guest }: { guest: boolean }) {
             csv,
             setModal,
             filter,
-            select,
+            setFilter,
             live,
             polls,
             admin,
-            nav,
+            navigate,
             search,
-            query,
+            setSearch,
             rows,
             list,
           }}
@@ -562,7 +571,7 @@ export default function Home({ guest }: { guest: boolean }) {
                 </button>
                 {admin && (
                   <>
-                    <button className="row" onClick={() => nav("Admin")}>
+                    <button className="row" onClick={() => navigate("Admin")}>
                       Admin dashboard <ChartColumn />
                     </button>
                   </>
@@ -570,8 +579,8 @@ export default function Home({ guest }: { guest: boolean }) {
                 <button
                   className="row"
                   onClick={() => {
-                    nav("Activity");
-                    select("Saved");
+                    navigate("Activity");
+                    setFilter("Saved");
                   }}
                 >
                   Saved polls <Bookmark />
@@ -606,7 +615,7 @@ export default function Home({ guest }: { guest: boolean }) {
                   </>
                 ) : (
                   <CreatePollForm
-                    {...{ api, nav, admin, select, toast, busy }}
+                    {...{ api, navigate, admin, setFilter, toast, busy }}
                   />
                 )}
               </>

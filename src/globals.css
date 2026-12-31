@@ -862,7 +862,7 @@ h1.long {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 60px;
+  min-height: 38px;
   flex: 1;
   width: 100%;
   mix-blend-mode: multiply;
@@ -907,6 +907,7 @@ h1.long {
   opacity: 0.5;
 }
 .card .cost {
+  line-height: 1.25;
   flex: none;
   text-align: center;
   margin-top: 4%;
@@ -1043,12 +1044,6 @@ section .cost {
 }
 .progress {
   padding: 0 6px;
-}
-.card .cost {
-  line-height: 1.25;
-}
-.card .art {
-  min-height: 38px;
 }
 .app .actions button {
   font-size: 14px;
